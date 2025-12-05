@@ -9,3 +9,4 @@ backend/.idea/vcs.xml
 frontend/.env
 .vscode/settings.json
 .gitignore
+.env
