@@ -1,0 +1,218 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;500;600;700&display=swap");
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 25% 97%;
+    --foreground: 222 47% 11%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+
+    --primary: 215 25% 27%;
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 215 20% 40%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 210 20% 93%;
+    --muted-foreground: 215 15% 45%;
+
+    --accent: 210 40% 96%;
+    --accent-foreground: 215 25% 27%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 85% 97%;
+
+    --border: 214 20% 88%;
+    --input: 214 20% 88%;
+    --ring: 215 25% 27%;
+
+    --radius: 0.75rem;
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 222 47% 11%;
+    --sidebar-primary: 215 25% 27%;
+    --sidebar-primary-foreground: 210 40% 98%;
+    --sidebar-accent: 210 40% 96%;
+    --sidebar-accent-foreground: 215 25% 27%;
+    --sidebar-border: 214 20% 88%;
+    --sidebar-ring: 215 25% 27%;
+
+    --chart-1: 215 25% 27%;
+    --chart-2: 215 20% 40%;
+    --chart-3: 210 20% 55%;
+    --chart-4: 210 15% 70%;
+    --chart-5: 210 10% 85%;
+
+    --font-sans: 'DM Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --font-serif: 'Crimson Pro', ui-serif, Georgia, serif;
+  }
+
+  .dark {
+    --background: 222 47% 8%;
+    --foreground: 210 40% 96%;
+
+    --card: 222 40% 12%;
+    --card-foreground: 210 40% 96%;
+
+    --popover: 222 40% 10%;
+    --popover-foreground: 210 40% 96%;
+
+    --primary: 210 40% 75%;
+    --primary-foreground: 222 47% 8%;
+
+    --secondary: 215 20% 35%;
+    --secondary-foreground: 210 40% 96%;
+
+    --muted: 215 20% 18%;
+    --muted-foreground: 210 20% 60%;
+
+    --accent: 222 35% 15%;
+    --accent-foreground: 210 40% 85%;
+
+    --destructive: 0 72% 55%;
+    --destructive-foreground: 0 85% 97%;
+
+    --border: 215 20% 22%;
+    --input: 215 20% 22%;
+    --ring: 210 40% 75%;
+
+    --sidebar-background: 222 45% 10%;
+    --sidebar-foreground: 210 40% 96%;
+    --sidebar-primary: 210 40% 75%;
+    --sidebar-primary-foreground: 222 47% 8%;
+    --sidebar-accent: 222 35% 15%;
+    --sidebar-accent-foreground: 210 40% 85%;
+    --sidebar-border: 215 20% 22%;
+    --sidebar-ring: 210 40% 75%;
+
+    --chart-1: 210 40% 80%;
+    --chart-2: 210 35% 70%;
+    --chart-3: 210 30% 60%;
+    --chart-4: 210 25% 50%;
+    --chart-5: 210 20% 40%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    @apply scroll-smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
+@layer utilities {
+  .text-gradient {
+    @apply bg-gradient-to-r from-primary via-secondary to-primary bg-clip-text text-transparent;
+  }
+
+  .glass {
+    @apply bg-background/80 backdrop-blur-lg border border-border/50;
+  }
+
+  .glass-dark {
+    @apply bg-background/60 backdrop-blur-xl border border-border/30;
+  }
+
+  .animate-subtle-pulse {
+    animation: subtle-pulse 2s ease-in-out infinite;
+  }
+
+  .animate-glow {
+    animation: glow 2s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes subtle-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes glow {
+  0% {
+    box-shadow: 0 0 5px hsl(var(--primary) / 0.2),
+                0 0 10px hsl(var(--primary) / 0.1);
+  }
+  100% {
+    box-shadow: 0 0 10px hsl(var(--primary) / 0.4),
+                0 0 20px hsl(var(--primary) / 0.2);
+  }
+}
+
+/* Chessboard enhancements */
+.chess-board-container {
+  @apply relative overflow-hidden;
+}
+
+.chess-board-container::before {
+  content: '';
+  @apply absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-secondary/5 pointer-events-none z-10 rounded-xl;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-muted/30 rounded-full;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-muted-foreground/30 rounded-full hover:bg-muted-foreground/50 transition-colors;
+}
+
+/* Selection */
+::selection {
+  @apply bg-primary/30 text-foreground;
+}
+
+/* Focus visible */
+:focus-visible {
+  @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+}
+
+/* Card hover effects */
+.card-hover {
+  @apply transition-all duration-300;
+}
+
+.card-hover:hover {
+  @apply shadow-lg -translate-y-0.5;
+}
+
+/* Button animations */
+button {
+  @apply transition-all duration-200;
+}
+
+button:active:not(:disabled) {
+  @apply scale-[0.98];
+}
+
+/* Page transitions container */
+.page-transition {
+  @apply min-h-[calc(100vh-64px)];
+}

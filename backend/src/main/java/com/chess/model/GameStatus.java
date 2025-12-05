@@ -1,0 +1,11 @@
+package com.chess.model;
+
+public enum GameStatus {
+    ONGOING,
+    CHECKMATE_WHITE_WINS,
+    CHECKMATE_BLACK_WINS,
+    STALEMATE,
+    DRAW_BY_REPETITION,
+    DRAW_BY_FIFTY_MOVE,
+    DRAW_BY_INSUFFICIENT_MATERIAL
+}
