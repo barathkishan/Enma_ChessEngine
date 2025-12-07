@@ -1,12 +1,14 @@
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Crown, Swords, BarChart3, LayoutDashboard, Menu, X, LogIn, LogOut, User } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { Crown, Swords, BarChart3, LayoutDashboard, Menu, X, LogOut, User } from 'lucide-react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { apiService, UserProfile } from '@/lib/api';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { GoogleLogin } from '@react-oauth/google';
+import { useAuth } from '@/contexts/AuthContext';
+import { toast } from 'sonner';
 
 const navItems = [
   { path: '/', label: 'Home', icon: Crown },
@@ -18,16 +20,32 @@ const navItems = [
 export function Header() {
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [user, setUser] = useState<UserProfile | null>(null);
+  const { user, login, logout, isLoading } = useAuth();
 
-  useEffect(() => {
-    // Check for existing session
-    apiService.getCurrentUser().then(setUser).catch(() => setUser(null));
-  }, []);
+  const handleGoogleSuccess = async (credentialResponse: { credential?: string }) => {
+    if (credentialResponse.credential) {
+      try {
+        await login(credentialResponse.credential);
+        toast.success('Successfully signed in!');
+      } catch (error) {
+        console.error('Login error:', error);
+        toast.error('Failed to sign in. Please try again.');
+      }
+    }
+  };
+
+  const handleGoogleError = () => {
+    toast.error('Google Sign-In failed. Please try again.');
+  };
 
   const handleLogout = async () => {
-    await apiService.logout();
-    setUser(null);
+    try {
+      await logout();
+      toast.success('Successfully signed out!');
+    } catch (error) {
+      console.error('Logout error:', error);
+      toast.error('Failed to sign out.');
+    }
   };
 
   return (
@@ -79,7 +97,9 @@ export function Header() {
 
         {/* Auth Section */}
         <div className="flex items-center gap-2">
-          {user ? (
+          {isLoading ? (
+            <div className="h-8 w-8 rounded-full bg-muted animate-pulse" />
+          ) : user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="sm" className="gap-2 relative">
@@ -111,15 +131,17 @@ export function Header() {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <>
-              <Button variant="ghost" size="sm" className="hidden sm:flex gap-2">
-                <LogIn className="h-4 w-4" />
-                Sign In
-              </Button>
-              <Button size="sm" className="hidden sm:flex shadow-md hover:shadow-lg transition-shadow">
-                Get Started
-              </Button>
-            </>
+            <div className="hidden sm:block">
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                onError={handleGoogleError}
+                useOneTap
+                theme="outline"
+                size="medium"
+                text="signin"
+                shape="rectangular"
+              />
+            </div>
           )}
 
           {/* Mobile Menu Toggle */}
@@ -193,13 +215,20 @@ export function Header() {
               })}
               {!user && (
                 <motion.div
-                  className="flex gap-2 mt-2 pt-2 border-t border-border/40"
+                  className="flex justify-center mt-2 pt-2 border-t border-border/40"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ delay: 0.2 }}
                 >
-                  <Button variant="outline" className="flex-1">Sign In</Button>
-                  <Button className="flex-1">Get Started</Button>
+                  <GoogleLogin
+                    onSuccess={handleGoogleSuccess}
+                    onError={handleGoogleError}
+                    theme="outline"
+                    size="large"
+                    text="signin_with"
+                    shape="rectangular"
+                    width="100%"
+                  />
                 </motion.div>
               )}
             </nav>
@@ -209,3 +238,4 @@ export function Header() {
     </header>
   );
 }
+
