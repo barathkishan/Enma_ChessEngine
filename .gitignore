@@ -1,12 +1,11 @@
 backend/target/*
-backend/.idea/.gitignore
-backend/.idea/compiler.xml
-backend/.idea/encodings.xml
-backend/.idea/jarRepositories.xml
-backend/.idea/misc.xml
-backend/.idea/vcs.xml
+backend/.idea/*
 .gitignore
 frontend/.env
 .vscode/settings.json
 .gitignore
 .env
+backend/src/main/resources/application-local.yml
+backend/src/main/resources/application-prod.yml
+backend/src/main/resources/application-example.yml
+backend/src/main/resources/application.yml
