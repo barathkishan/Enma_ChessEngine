@@ -12,6 +12,7 @@ import { apiService, EngineMoveResponse, RootMoveSummary } from '@/lib/api';
 import { webSocketService, EngineStreamFrame } from '@/lib/websocket';
 import { RotateCcw, Flag, Handshake, ArrowLeftRight, Plus, Sparkles, TrendingUp } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
+import { useToast } from '@/components/ui/use-toast';
 
 export function LiveGame() {
   const {
@@ -37,6 +38,7 @@ export function LiveGame() {
   const [rootSummary, setRootSummary] = useState<RootMoveSummary[]>([]);
   const [lastMoveTime, setLastMoveTime] = useState<number | null>(null);
   const currentRequestId = useRef<string | null>(null);
+  const { toast } = useToast();
 
   const handleFlag = useCallback((color: 'white' | 'black') => {
     setResult(color === 'white' ? 'Black wins on time' : 'White wins on time');
@@ -74,8 +76,12 @@ export function LiveGame() {
         console.error('Engine error:', frame.errorMessage);
         setEngineThinking(false);
         currentRequestId.current = null;
-        // Fallback to random move
-        makeRandomMove();
+
+        toast({
+          variant: "destructive",
+          title: "Engine Error",
+          description: frame.errorMessage || "An unknown error occurred with the engine.",
+        });
       }
     });
 
@@ -88,13 +94,7 @@ export function LiveGame() {
     };
   }, [makeMove]);
 
-  const makeRandomMove = useCallback(() => {
-    const moves = chess.moves({ verbose: true });
-    if (moves.length > 0) {
-      const randomMove = moves[Math.floor(Math.random() * moves.length)];
-      makeMove(randomMove.from, randomMove.to, randomMove.promotion);
-    }
-  }, [chess, makeMove]);
+
 
   // Engine move logic
   useEffect(() => {
@@ -108,17 +108,16 @@ export function LiveGame() {
       const requestId = uuidv4();
       currentRequestId.current = requestId;
 
-      // Try WebSocket first
-      try {
-        webSocketService.requestEngineMove(requestId, fen, {
-          style: botStyle,
-          rating: botRating,
-          simulations: 5000,
-          maxTimeMs: 3000,
-        });
-      } catch (e) {
-        console.warn('WebSocket failed, falling back to REST', e);
-        // Fallback to REST API
+      // Safety timeout
+      const timeoutId = setTimeout(() => {
+        if (currentRequestId.current === requestId) {
+          console.error('Engine request timed out');
+          setEngineThinking(false);
+          currentRequestId.current = null;
+        }
+      }, 10000); // 10s timeout
+
+      const handleRestFallback = () => {
         const startTime = Date.now();
         apiService.getEngineMove(fen, {
           style: botStyle,
@@ -127,6 +126,8 @@ export function LiveGame() {
           maxTimeMs: 3000,
         })
           .then((response: EngineMoveResponse) => {
+            if (currentRequestId.current !== requestId) return; // Request cancelled or superseded
+
             if (response.bestMove) {
               const from = response.bestMove.substring(0, 2);
               const to = response.bestMove.substring(2, 4);
@@ -140,16 +141,43 @@ export function LiveGame() {
             }
           })
           .catch((error) => {
-            console.error('Engine API error, using fallback:', error);
-            makeRandomMove();
+            if (currentRequestId.current !== requestId) return;
+            console.error('Engine API error:', error);
+
+            toast({
+              variant: "destructive",
+              title: "Connection Failed",
+              description: "Could not connect to the chess engine. Please ensure the backend is running.",
+            });
           })
           .finally(() => {
-            setEngineThinking(false);
-            currentRequestId.current = null;
+            if (currentRequestId.current === requestId) {
+              setEngineThinking(false);
+              currentRequestId.current = null;
+              clearTimeout(timeoutId);
+            }
           });
+      };
+
+      // Try WebSocket first
+      try {
+        const sent = webSocketService.requestEngineMove(requestId, fen, {
+          style: botStyle,
+          rating: botRating,
+          simulations: 5000,
+          maxTimeMs: 3000,
+        });
+
+        if (!sent) {
+          console.warn('WebSocket not connected, falling back to REST');
+          handleRestFallback();
+        }
+      } catch (e) {
+        console.warn('WebSocket exception, falling back to REST', e);
+        handleRestFallback();
       }
     }
-  }, [activePlayer, actualPlayerColor, gameState, fen, botStyle, botRating, chess, makeMove, engineThinking, makeRandomMove]);
+  }, [activePlayer, actualPlayerColor, gameState, fen, botStyle, botRating, chess, makeMove, engineThinking, toast]);
 
   const opponentColor = actualPlayerColor === 'white' ? 'black' : 'white';
   const playerTime = actualPlayerColor === 'white' ? whiteTime : blackTime;

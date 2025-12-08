@@ -4,55 +4,23 @@ server:
 spring:
   application:
     name: enma-engine
-
-  # Database Configuration (H2 for development)
-  datasource:
-    url: jdbc:h2:mem:enmadb;DB_CLOSE_DELAY=-1
-    driver-class-name: org.h2.Driver
-    username: sa
-    password: 
-  
-  h2:
-    console:
-      enabled: true
-      path: /h2-console
-
+  profiles:
+    active: local # Default to local development
   jpa:
-    hibernate:
-      ddl-auto: create-drop
-    show-sql: false
+    open-in-view: false
     properties:
       hibernate:
         format_sql: true
+        jdbc:
+          lob:
+            non_contextual_creation: true
 
-  # Redis Configuration (optional, for caching)
-  data:
-    redis:
-      host: localhost
-      port: 6379
-      timeout: 2000
-
-  # Security
+  # Security Defaults
   security:
     user:
       password: ${random.uuid}
 
-# Google OAuth Configuration
-google:
-  client:
-    id: ${GOOGLE_CLIENT_ID:your-google-client-id}
-    secret: ${GOOGLE_CLIENT_SECRET:your-google-client-secret}
-
-# JWT Configuration
-jwt:
-  secret: ${JWT_SECRET:enma-chess-engine-super-secret-key-that-should-be-changed-in-production-minimum-256-bits}
-  expiration: 86400000 # 24 hours in milliseconds
-
-# CORS Configuration
-cors:
-  allowed-origins: http://localhost:5173,http://localhost:3000,http://localhost:8080
-
-# Engine Configuration
+# Shared Engine Configuration
 engine:
   default-simulations: 5000
   max-simulations: 50000
@@ -60,12 +28,12 @@ engine:
   worker-pool-size: 4
   cache-ttl-seconds: 300
 
-# Rate Limiting
+# Rate Limiting Defaults
 rate-limit:
   requests-per-minute: 60
   engine-requests-per-minute: 20
 
-# Actuator endpoints for monitoring
+# Management/Actuator Defaults
 management:
   endpoints:
     web:
@@ -75,9 +43,7 @@ management:
     health:
       show-details: when-authorized
 
+# Logging Defaults
 logging:
-  level:
-    com.chess: DEBUG
-    org.springframework.security: INFO
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
