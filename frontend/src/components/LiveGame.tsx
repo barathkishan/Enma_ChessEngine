@@ -141,10 +141,12 @@ export function LiveGame() {
             }
           })
           .catch((error) => {
+            if (currentRequestId.current !== requestId) return;
             console.error('Engine API error, using fallback:', error);
             makeRandomMove();
           })
           .finally(() => {
+            if (currentRequestId.current === requestId) {
             setEngineThinking(false);
             currentRequestId.current = null;
           });
