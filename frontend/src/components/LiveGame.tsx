@@ -108,17 +108,16 @@ export function LiveGame() {
       const requestId = uuidv4();
       currentRequestId.current = requestId;
 
-      // Try WebSocket first
-      try {
-        webSocketService.requestEngineMove(requestId, fen, {
-          style: botStyle,
-          rating: botRating,
-          simulations: 5000,
-          maxTimeMs: 3000,
-        });
-      } catch (e) {
-        console.warn('WebSocket failed, falling back to REST', e);
-        // Fallback to REST API
+      // Safety timeout
+      const timeoutId = setTimeout(() => {
+        if (currentRequestId.current === requestId) {
+          console.error('Engine request timed out');
+          setEngineThinking(false);
+          currentRequestId.current = null;
+        }
+      }, 10000); // 10s timeout
+
+      const handleRestFallback = () => {
         const startTime = Date.now();
         apiService.getEngineMove(fen, {
           style: botStyle,
