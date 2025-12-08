@@ -12,6 +12,7 @@ import { apiService, EngineMoveResponse, RootMoveSummary } from '@/lib/api';
 import { webSocketService, EngineStreamFrame } from '@/lib/websocket';
 import { RotateCcw, Flag, Handshake, ArrowLeftRight, Plus, Sparkles, TrendingUp } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
+import { useToast } from '@/components/ui/use-toast';
 
 export function LiveGame() {
   const {
@@ -37,6 +38,7 @@ export function LiveGame() {
   const [rootSummary, setRootSummary] = useState<RootMoveSummary[]>([]);
   const [lastMoveTime, setLastMoveTime] = useState<number | null>(null);
   const currentRequestId = useRef<string | null>(null);
+  const { toast } = useToast();
 
   const handleFlag = useCallback((color: 'white' | 'black') => {
     setResult(color === 'white' ? 'Black wins on time' : 'White wins on time');
@@ -74,8 +76,12 @@ export function LiveGame() {
         console.error('Engine error:', frame.errorMessage);
         setEngineThinking(false);
         currentRequestId.current = null;
-        // Fallback to random move
-        makeRandomMove();
+
+        toast({
+          variant: "destructive",
+          title: "Engine Error",
+          description: frame.errorMessage || "An unknown error occurred with the engine.",
+        });
       }
     });
 
@@ -88,13 +94,7 @@ export function LiveGame() {
     };
   }, [makeMove]);
 
-  const makeRandomMove = useCallback(() => {
-    const moves = chess.moves({ verbose: true });
-    if (moves.length > 0) {
-      const randomMove = moves[Math.floor(Math.random() * moves.length)];
-      makeMove(randomMove.from, randomMove.to, randomMove.promotion);
-    }
-  }, [chess, makeMove]);
+
 
   // Engine move logic
   useEffect(() => {
@@ -142,8 +142,13 @@ export function LiveGame() {
           })
           .catch((error) => {
             if (currentRequestId.current !== requestId) return;
-            console.error('Engine API error, using fallback:', error);
-            makeRandomMove();
+            console.error('Engine API error:', error);
+
+            toast({
+              variant: "destructive",
+              title: "Connection Failed",
+              description: "Could not connect to the chess engine. Please ensure the backend is running.",
+            });
           })
           .finally(() => {
             if (currentRequestId.current === requestId) {
@@ -172,7 +177,7 @@ export function LiveGame() {
         handleRestFallback();
       }
     }
-  }, [activePlayer, actualPlayerColor, gameState, fen, botStyle, botRating, chess, makeMove, engineThinking, makeRandomMove]);
+  }, [activePlayer, actualPlayerColor, gameState, fen, botStyle, botRating, chess, makeMove, engineThinking, toast]);
 
   const opponentColor = actualPlayerColor === 'white' ? 'black' : 'white';
   const playerTime = actualPlayerColor === 'white' ? whiteTime : blackTime;
