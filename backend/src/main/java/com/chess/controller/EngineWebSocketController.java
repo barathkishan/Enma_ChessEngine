@@ -63,7 +63,8 @@ public class EngineWebSocketController {
                 // Perform search
                 EngineMoveRequest moveRequest = EngineMoveRequest.builder()
                         .fen(message.getFen())
-                        .config(message.getConfig() != null ? message.getConfig() : EngineConfig.defaults())
+                                                .config(message.getConfig() != null ? message.getConfig()
+                                                                : EngineConfig.defaults())
                         .build();
 
                 EngineMoveResponse result = engineService.findBestMove(moveRequest);
