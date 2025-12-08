@@ -33,7 +33,8 @@ public class EngineWebSocketController {
         String sessionId = headerAccessor.getSessionId();
         String requestId = message.getRequestId();
 
-        log.info("WebSocket search request: {} for session: {}", requestId, sessionId);
+                log.info("WebSocket search request: {} for session: {}. FEN: {}. Config: {}",
+                                requestId, sessionId, message.getFen(), message.getConfig());
 
         if ("cancel".equals(message.getAction())) {
             engineService.cancelSearch(sessionId, requestId);
