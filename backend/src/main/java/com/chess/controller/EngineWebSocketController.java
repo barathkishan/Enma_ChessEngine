@@ -22,80 +22,80 @@ import java.util.concurrent.Executors;
 @RequiredArgsConstructor
 public class EngineWebSocketController {
 
-    private final SimpMessagingTemplate messagingTemplate;
-    private final EngineService engineService;
-    private final ExecutorService executorService = Executors.newFixedThreadPool(
-            Runtime.getRuntime().availableProcessors());
+        private final SimpMessagingTemplate messagingTemplate;
+        private final EngineService engineService;
+        private final ExecutorService executorService = Executors.newFixedThreadPool(
+                        Runtime.getRuntime().availableProcessors());
 
-    @MessageMapping("/engine/search")
-    public void handleSearch(@Payload EngineStreamMessage message,
-            SimpMessageHeaderAccessor headerAccessor) {
-        String sessionId = headerAccessor.getSessionId();
-        String requestId = message.getRequestId();
+        @MessageMapping("/engine/search")
+        public void handleSearch(@Payload EngineStreamMessage message,
+                        SimpMessageHeaderAccessor headerAccessor) {
+                String sessionId = headerAccessor.getSessionId();
+                String requestId = message.getRequestId();
 
                 log.info("WebSocket search request: {} for session: {}. FEN: {}. Config: {}",
                                 requestId, sessionId, message.getFen(), message.getConfig());
 
-        if ("cancel".equals(message.getAction())) {
-            engineService.cancelSearch(sessionId, requestId);
+                if ("cancel".equals(message.getAction())) {
+                        engineService.cancelSearch(sessionId, requestId);
 
-            EngineStreamFrame cancelFrame = EngineStreamFrame.builder()
-                    .requestId(requestId)
-                    .type("cancelled")
-                    .build();
+                        EngineStreamFrame cancelFrame = EngineStreamFrame.builder()
+                                        .requestId(requestId)
+                                        .type("cancelled")
+                                        .build();
 
-            messagingTemplate.convertAndSendToUser(sessionId, "/queue/engine", cancelFrame);
-            return;
-        }
+                        messagingTemplate.convertAndSendToUser(sessionId, "/queue/engine", cancelFrame);
+                        return;
+                }
 
-        // Execute search in background
-        executorService.submit(() -> {
-            try {
-                // Send initial frame
-                EngineStreamFrame startFrame = EngineStreamFrame.builder()
-                        .requestId(requestId)
-                        .type("frame")
-                        .bestSoFar(null)
-                        .build();
+                // Execute search in background
+                executorService.submit(() -> {
+                        try {
+                                // Send initial frame
+                                EngineStreamFrame startFrame = EngineStreamFrame.builder()
+                                                .requestId(requestId)
+                                                .type("frame")
+                                                .bestSoFar(null)
+                                                .build();
 
-                messagingTemplate.convertAndSendToUser(sessionId, "/queue/engine", startFrame);
+                                messagingTemplate.convertAndSendToUser(sessionId, "/queue/engine", startFrame);
 
-                // Perform search
-                EngineMoveRequest moveRequest = EngineMoveRequest.builder()
-                        .fen(message.getFen())
+                                // Perform search
+                                EngineMoveRequest moveRequest = EngineMoveRequest.builder()
+                                                .fen(message.getFen())
                                                 .config(message.getConfig() != null ? message.getConfig()
                                                                 : EngineConfig.defaults())
-                        .build();
+                                                .build();
 
                                 log.info("Executing engine search via WebSocket for req: {}", requestId);
-                EngineMoveResponse result = engineService.findBestMove(moveRequest);
+                                EngineMoveResponse result = engineService.findBestMove(moveRequest);
 
-                // Send done frame with results
-                EngineStreamFrame doneFrame = EngineStreamFrame.builder()
-                        .requestId(requestId)
-                        .type("done")
-                        .bestMove(result.getBestMove())
-                        .pv(result.getPv())
-                        .eval(result.getEval())
-                        .rootSummary(result.getRootSummary())
-                        .elapsedMs(result.getElapsedMs())
-                        .build();
+                                // Send done frame with results
+                                EngineStreamFrame doneFrame = EngineStreamFrame.builder()
+                                                .requestId(requestId)
+                                                .type("done")
+                                                .bestMove(result.getBestMove())
+                                                .pv(result.getPv())
+                                                .eval(result.getEval())
+                                                .rootSummary(result.getRootSummary())
+                                                .elapsedMs(result.getElapsedMs())
+                                                .build();
 
-                messagingTemplate.convertAndSendToUser(sessionId, "/queue/engine", doneFrame);
+                                messagingTemplate.convertAndSendToUser(sessionId, "/queue/engine", doneFrame);
 
-                log.info("WebSocket search complete: {} -> {}", requestId, result.getBestMove());
+                                log.info("WebSocket search complete: {} -> {}", requestId, result.getBestMove());
 
-            } catch (Exception e) {
-                log.error("WebSocket search failed: {}", requestId, e);
+                        } catch (Exception e) {
+                                log.error("WebSocket search failed: {}", requestId, e);
 
-                EngineStreamFrame errorFrame = EngineStreamFrame.builder()
-                        .requestId(requestId)
-                        .type("error")
-                        .errorMessage(e.getMessage())
-                        .build();
+                                EngineStreamFrame errorFrame = EngineStreamFrame.builder()
+                                                .requestId(requestId)
+                                                .type("error")
+                                                .errorMessage(e.getMessage())
+                                                .build();
 
-                messagingTemplate.convertAndSendToUser(sessionId, "/queue/engine", errorFrame);
-            }
-        });
-    }
+                                messagingTemplate.convertAndSendToUser(sessionId, "/queue/engine", errorFrame);
+                        }
+                });
+        }
 }
