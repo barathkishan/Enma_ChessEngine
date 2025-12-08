@@ -19,8 +19,7 @@ public class EngineController {
     @PostMapping("/move")
     public ResponseEntity<EngineMoveResponse> getMove(@Valid @RequestBody EngineMoveRequest request) {
         try {
-            log.info("Engine move request for FEN: {}...",
-                    request.getFen().substring(0, Math.min(30, request.getFen().length())));
+            log.info("Engine move request (REST). FEN: {}", request.getFen());
 
             EngineMoveResponse response = engineService.findBestMove(request);
 
