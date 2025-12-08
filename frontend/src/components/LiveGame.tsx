@@ -147,9 +147,29 @@ export function LiveGame() {
           })
           .finally(() => {
             if (currentRequestId.current === requestId) {
-            setEngineThinking(false);
-            currentRequestId.current = null;
+              setEngineThinking(false);
+              currentRequestId.current = null;
+              clearTimeout(timeoutId);
+            }
           });
+      };
+
+      // Try WebSocket first
+      try {
+        const sent = webSocketService.requestEngineMove(requestId, fen, {
+          style: botStyle,
+          rating: botRating,
+          simulations: 5000,
+          maxTimeMs: 3000,
+        });
+
+        if (!sent) {
+          console.warn('WebSocket not connected, falling back to REST');
+          handleRestFallback();
+        }
+      } catch (e) {
+        console.warn('WebSocket exception, falling back to REST', e);
+        handleRestFallback();
       }
     }
   }, [activePlayer, actualPlayerColor, gameState, fen, botStyle, botRating, chess, makeMove, engineThinking, makeRandomMove]);
