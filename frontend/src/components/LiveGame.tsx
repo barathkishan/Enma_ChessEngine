@@ -126,6 +126,8 @@ export function LiveGame() {
           maxTimeMs: 3000,
         })
           .then((response: EngineMoveResponse) => {
+            if (currentRequestId.current !== requestId) return; // Request cancelled or superseded
+
             if (response.bestMove) {
               const from = response.bestMove.substring(0, 2);
               const to = response.bestMove.substring(2, 4);
