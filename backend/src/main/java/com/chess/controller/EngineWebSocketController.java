@@ -67,6 +67,7 @@ public class EngineWebSocketController {
                                                                 : EngineConfig.defaults())
                         .build();
 
+                                log.info("Executing engine search via WebSocket for req: {}", requestId);
                 EngineMoveResponse result = engineService.findBestMove(moveRequest);
 
                 // Send done frame with results
