@@ -1,6 +1,7 @@
 package com.chess.dto.websocket;
 
 import com.chess.dto.EngineMoveResponse;
+import com.chess.model.Move;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -23,7 +24,7 @@ public class EngineStreamFrame {
     private NodeUpdate nodeUpdate;
 
     // Final result (only in "done" frame)
-    private String bestMove;
+    private Move bestMove;
     private List<String> pv;
     private Double eval;
     private Long elapsedMs;
