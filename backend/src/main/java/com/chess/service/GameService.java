@@ -2,8 +2,14 @@ package com.chess.service;
 
 import com.chess.engine.Board;
 import com.chess.engine.MCTSEngine;
+import com.chess.entity.User;
+import com.chess.dto.GameResponse;
+import com.chess.dto.GameSaveRequest;
 import com.chess.model.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
+import lombok.Data;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -11,17 +17,23 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class GameService {
 
-    private final Map<String, GameState> activeGames = new ConcurrentHashMap<>();
+    private final Map<String, GameState> activeGames = new ConcurrentHashMap<String, GameState>();
     private final MCTSEngine mctsEngine = new MCTSEngine(1000);
 
-    public String createNewGame() {
-        String gameId = UUID.randomUUID().toString();
+
+    @Autowired
+    @Lazy
+    SavedGameService savedGameService;
+
+    public GameResponse createNewGame(User user, GameSaveRequest request) {
         GameState gameState = new GameState();
-        gameState.setGameId(gameId);
         gameState.setBoard(new Board());
 
-        activeGames.put(gameId, gameState);
-        return gameId;
+        GameResponse gameResponse = savedGameService.saveGame(user, request);
+
+        activeGames.put(gameResponse.getId(), gameState);
+
+        return gameResponse;
     }
 
     public GameStateResponse getGameState(String gameId) {
@@ -97,24 +109,14 @@ public class GameService {
     }
 
     // Internal game state holder
+    @Data
     private static class GameState {
         private String gameId;
         private Board board;
-
-        public String getGameId() {
-            return gameId;
-        }
-
-        public void setGameId(String gameId) {
-            this.gameId = gameId;
-        }
-
-        public Board getBoard() {
-            return board;
-        }
-
-        public void setBoard(Board board) {
-            this.board = board;
-        }
+        private String engineStyle;
+        private Integer engineRating;
+        private Integer timeControlMinutes;
+        private Integer timeControlIncrement;
+        private String playerColor;
     }
 }
