@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import { Chess } from 'chess.js';
+import { useState } from 'react';
+import { apiService, EngineConfig } from '@/lib/api';
 
 export type BotStyle = 'aggressive' | 'solid' | 'positional' | 'training';
 export type PlayerColor = 'white' | 'black' | 'random';
@@ -14,6 +16,7 @@ interface TimeControl {
 interface GameStore {
   // Game state
   chess: Chess;
+  gameId: string;
   fen: string;
   history: string[];
   gameState: GameState;
@@ -22,18 +25,17 @@ interface GameStore {
   // Clocks
   whiteTime: number;
   blackTime: number;
-  activePlayer: 'white' | 'black';
+  activePlayer: 'white' | 'black' | 'random';
 
   // Setup options
-  botRating: number;
-  botStyle: BotStyle;
+  engineConfig: EngineConfig;
+
   playerColor: PlayerColor;
   actualPlayerColor: 'white' | 'black';
   timeControl: TimeControl;
 
   // Actions
-  setBotRating: (rating: number) => void;
-  setBotStyle: (style: BotStyle) => void;
+  setEngineConfig: (config: EngineConfig) => void;
   setPlayerColor: (color: PlayerColor) => void;
   setTimeControl: (tc: TimeControl) => void;
   startGame: () => void;
@@ -60,6 +62,7 @@ export const TIME_CONTROLS: TimeControl[] = [
 const createNewChess = () => new Chess();
 
 export const useGameStore = create<GameStore>((set, get) => ({
+  gameId: '',
   chess: createNewChess(),
   fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
   history: [],
@@ -70,43 +73,66 @@ export const useGameStore = create<GameStore>((set, get) => ({
   blackTime: 600000,
   activePlayer: 'white',
 
-  botRating: 1500,
-  botStyle: 'solid',
+  engineConfig: {
+    style: 'solid',
+    rating: 3000,
+    simulations: 10,
+    randomness: 0.1,
+    explorationConstant: 1.414,
+    maxTimeMs: 2000,
+  },
+
   playerColor: 'white',
   actualPlayerColor: 'white',
   timeControl: TIME_CONTROLS[6],
 
-  setBotRating: (rating) => set({ botRating: rating }),
-  setBotStyle: (style) => set({ botStyle: style }),
+  setEngineConfig: (config) => set({ engineConfig: config }),
   setPlayerColor: (color) => set({ playerColor: color }),
   setTimeControl: (tc) => set({ timeControl: tc }),
 
   startGame: () => {
-    const { playerColor, timeControl } = get();
-    const actualColor = playerColor === 'random'
-      ? (Math.random() > 0.5 ? 'white' : 'black')
-      : playerColor;
 
-    const timeMs = timeControl.minutes * 60 * 1000;
-    const newChess = createNewChess();
+    apiService.createNewGame({
+      engineConfig: {
+        style: get().engineConfig.style,
+        rating: get().engineConfig.rating,
+        simulations: get().engineConfig.simulations,
+        randomness: get().engineConfig.randomness,
+        explorationConstant: get().engineConfig.explorationConstant,
+        maxTimeMs: get().engineConfig.maxTimeMs,
+      },
+      playerColor: get().playerColor,
+      timeControlMinutes: get().timeControl.minutes,
+      timeControlIncrement: get().timeControl.increment,
 
-    set({
-      chess: newChess,
-      fen: newChess.fen(),
-      history: [],
-      gameState: 'playing',
-      result: null,
-      whiteTime: timeMs,
-      blackTime: timeMs,
-      activePlayer: 'white',
-      actualPlayerColor: actualColor,
+    }).then((response) => {
+
+      console.log(response);
+      const chess = new Chess();
+      set({
+        chess,
+        gameId: response.id,
+        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+        history: [],
+        gameState: 'playing',
+        result: null,
+        whiteTime: get().timeControl.minutes * 60 * 1000 + get().timeControl.increment * 1000,
+        blackTime: get().timeControl.minutes * 60 * 1000 + get().timeControl.increment * 1000,
+        activePlayer: response.playerColor,
+        engineConfig: get().engineConfig,
+        playerColor: get().playerColor,
+        actualPlayerColor: response.playerColor === 'random' ? 'white' : response.playerColor,
+        timeControl: get().timeControl,
+      });
     });
   },
 
-  makeMove: (from, to, promotion) => {
+  makeMove: (from, to, piece) => {
     const { chess, timeControl, activePlayer } = get();
     try {
-      const move = chess.move({ from, to, promotion: promotion || 'q' });
+      // ToDo: to handle promotion logic
+      const move = chess.move({ from, to});
+
       if (move) {
         const newActivePlayer = chess.turn() === 'w' ? 'white' : 'black';
 
@@ -115,6 +141,21 @@ export const useGameStore = create<GameStore>((set, get) => ({
         const timeKey = activePlayer === 'white' ? 'whiteTime' : 'blackTime';
         const currentTime = get()[timeKey];
 
+        // ToDo: handle engine move
+        apiService.getEngineMove(get().chess.fen(), get().engineConfig).then((response) => {
+          
+          console.log(response);
+
+          chess.move(
+            {
+              from: response.bestMove.from, 
+              to: response.bestMove.to, 
+              promotion: response.bestMove.promotion
+            }
+          )});
+
+
+          // ToDo: handle engine move
         set((state) => ({
           fen: chess.fen(),
           history: [...state.history, move.san],
@@ -147,6 +188,14 @@ export const useGameStore = create<GameStore>((set, get) => ({
     }
     return false;
   },
+
+
+  // TODO: Need to update this function
+  // botMove: (move) => {
+  //   const { chess } = get();
+  //   const newChess = chess.move(move);
+  //   set({ chess: newChess, fen: newChess.fen() });
+  // },
 
   resetGame: () => {
     const newChess = createNewChess();
