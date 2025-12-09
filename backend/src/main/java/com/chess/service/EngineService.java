@@ -43,13 +43,15 @@ public class EngineService {
             StyleMCTSEngine.SearchResult result = engine.search(board);
 
             EngineMoveResponse response = EngineMoveResponse.builder()
-                    .bestMove(result.getBestMove() != null ? result.getBestMove().toUci() : null)
+                    .bestMove(result.getBestMove())
                     .pv(result.getPv())
                     .eval(result.getEval())
                     .rootSummary(result.getRootSummary())
                     .elapsedMs(System.currentTimeMillis() - startTime)
                     .treeId(UUID.randomUUID().toString())
                     .build();
+
+            log.info("Move generated: {}", response);
 
             // Cache result
             cacheResult(cacheKey, response);
