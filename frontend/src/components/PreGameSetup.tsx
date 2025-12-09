@@ -26,10 +26,8 @@ const getRatingLabel = (rating: number) => {
 
 export function PreGameSetup() {
   const {
-    botRating,
-    setBotRating,
-    botStyle,
-    setBotStyle,
+    engineConfig,
+    setEngineConfig,
     playerColor,
     setPlayerColor,
     timeControl,
@@ -49,16 +47,16 @@ export function PreGameSetup() {
         <CardHeader className="pb-3">
           <CardTitle className="text-lg flex items-center justify-between">
             <span>Bot Strength</span>
-            <span className="text-primary">{botRating} · {getRatingLabel(botRating)}</span>
+            <span className="text-primary">{engineConfig.rating} · {getRatingLabel(engineConfig.rating)}</span>
           </CardTitle>
         </CardHeader>
         <CardContent>
           <Slider
-            value={[botRating]}
-            onValueChange={([v]) => setBotRating(v)}
+            value={[engineConfig.rating]}
+            onValueChange={([v]) => setEngineConfig({ ...engineConfig, rating: v })}
             min={800}
             max={3000}
-            step={100}
+            step={50}
             className="w-full"
           />
           <div className="flex justify-between text-xs text-muted-foreground mt-2">
@@ -78,12 +76,12 @@ export function PreGameSetup() {
             {botStyles.map((style) => (
               <Button
                 key={style.value}
-                variant={botStyle === style.value ? 'default' : 'outline'}
+                variant={engineConfig.style === style.value ? 'default' : 'outline'}
                 className={cn(
                   'h-auto flex-col gap-1 py-3',
-                  botStyle === style.value && 'ring-2 ring-primary ring-offset-2 ring-offset-background'
+                  engineConfig.style === style.value && 'ring-2 ring-primary ring-offset-2 ring-offset-background'
                 )}
-                onClick={() => setBotStyle(style.value)}
+                onClick={() => setEngineConfig({ ...engineConfig, style: style.value })}
               >
                 <style.icon className="h-5 w-5" />
                 <span className="text-xs">{style.label}</span>
