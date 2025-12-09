@@ -17,17 +17,16 @@ import java.time.LocalDateTime;
 public class SavedGame {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private String id;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
     private User user;
 
-    @Column(columnDefinition = "TEXT", nullable = false)
+    @Column(columnDefinition = "TEXT")
     private String pgn;
 
-    @Column(nullable = false)
     private String result; // "white", "black", "draw"
 
     private String resultReason; // "checkmate", "resignation", "timeout", "stalemate", etc.
@@ -49,7 +48,6 @@ public class SavedGame {
     @Column(columnDefinition = "TEXT")
     private String annotations; // JSON array of move annotations
 
-    @Column(nullable = false)
     private LocalDateTime playedAt;
 
     @PrePersist
