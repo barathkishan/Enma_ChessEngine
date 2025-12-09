@@ -13,10 +13,10 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class GameSaveRequest {
 
-    @NotBlank(message = "PGN is required")
+//    @NotBlank(message = "PGN is required")
     private String pgn;
 
-    @NotBlank(message = "Result is required")
+//    @NotBlank(message = "Result is required")
     private String result; // "white", "black", "draw"
 
     private String resultReason; // "checkmate", "resignation", "timeout", etc.
