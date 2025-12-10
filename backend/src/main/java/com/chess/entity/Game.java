@@ -9,12 +9,12 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "saved_games")
+@Table(name = "games")
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class SavedGame {
+public class Game {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -46,7 +46,7 @@ public class SavedGame {
 
     // Metadata
     @Column(columnDefinition = "TEXT")
-    private String annotations; // JSON array of move annotations
+    private String history; // JSON array of move annotations
 
     private LocalDateTime playedAt;
 
