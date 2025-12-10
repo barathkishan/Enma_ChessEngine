@@ -21,6 +21,7 @@ interface GameStore {
   history: string[];
   gameState: GameState;
   result: string | null;
+  resultReason: string | null;
 
   // Clocks
   whiteTime: number;
@@ -68,6 +69,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   history: [],
   gameState: 'setup',
   result: null,
+  resultReason: null,
 
   whiteTime: 600000,
   blackTime: 600000,
@@ -118,20 +120,24 @@ export const useGameStore = create<GameStore>((set, get) => ({
         result: null,
         whiteTime: get().timeControl.minutes * 60 * 1000 + get().timeControl.increment * 1000,
         blackTime: get().timeControl.minutes * 60 * 1000 + get().timeControl.increment * 1000,
-        activePlayer: response.playerColor,
+        activePlayer: 'white',
         engineConfig: get().engineConfig,
         playerColor: get().playerColor,
         actualPlayerColor: response.playerColor === 'random' ? 'white' : response.playerColor,
         timeControl: get().timeControl,
       });
+
     });
   },
 
   makeMove: (from, to, piece) => {
     const { chess, timeControl, activePlayer } = get();
     try {
-      // ToDo: to handle promotion logic
-      const move = chess.move({ from, to });
+      // Handle promotion: if promotion arg is a valid code (q,r,b,n) use it, otherwise default to 'q' if move is promotion
+      // The frontend might pass the piece code (e.g. 'wP') as the 3rd arg in some drag scenarios, so we sanitize it.
+      const promotionChar = (piece && ['q', 'r', 'b', 'n', 'k'].includes(piece.toLowerCase())) ? piece : 'q';
+
+      const move = chess.move({ from, to, promotion: promotionChar });
 
       if (move) {
         const newActivePlayer = chess.turn() === 'w' ? 'white' : 'black';
@@ -151,19 +157,27 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
         // Check for game end
         if (chess.isGameOver()) {
+          let turn = chess.turn();
           let result = 'Draw';
+          let resultReason = 'Draw by 50-move rule';
           if (chess.isCheckmate()) {
-            result = chess.turn() === 'w' ? 'Black wins by checkmate' : 'White wins by checkmate';
+            result = chess.turn() === 'w' ? 'Black' : 'White';
+            resultReason = 'Checkmate';
           } else if (chess.isStalemate()) {
-            result = 'Draw by stalemate';
+            result = 'Draw';
+            resultReason = 'Stalemate';
           } else if (chess.isThreefoldRepetition()) {
-            result = 'Draw by repetition';
+            result = 'Draw';
+            resultReason = 'Repetition';
           } else if (chess.isInsufficientMaterial()) {
-            result = 'Draw by insufficient material';
+            result = 'Draw';
+            resultReason = 'Insufficient material';
           } else if (chess.isDraw()) {
-            result = 'Draw by 50-move rule';
+            result = 'Draw';
+            resultReason = '50-move rule';
           }
-          set({ gameState: 'ended', result });
+
+          set({ gameState: 'ended', result: result, resultReason: resultReason });
         }
 
         return true;
@@ -189,6 +203,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
       chess: newChess,
       fen: newChess.fen(),
       history: [],
+      activePlayer: 'white',
+      whiteTime: 600000,
+      blackTime: 600000,
       gameState: 'setup',
       result: null,
     });
