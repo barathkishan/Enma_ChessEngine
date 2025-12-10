@@ -32,9 +32,10 @@ public class EngineWebSocketController {
                         SimpMessageHeaderAccessor headerAccessor) {
                 String sessionId = headerAccessor.getSessionId();
                 String requestId = message.getRequestId();
+                String clientId = message.getClientId();
 
-                log.info("WebSocket search request: {} for session: {}. FEN: {}. Config: {}",
-                                requestId, sessionId, message.getFen(), message.getConfig());
+                log.info("WebSocket search request: {} for client: {}. FEN: {}. Config: {}",
+                                requestId, clientId, message.getFen(), message.getConfig());
 
                 if ("cancel".equals(message.getAction())) {
                         engineService.cancelSearch(sessionId, requestId);
@@ -44,7 +45,7 @@ public class EngineWebSocketController {
                                         .type("cancelled")
                                         .build();
 
-                        messagingTemplate.convertAndSendToUser(sessionId, "/queue/engine", cancelFrame);
+                        messagingTemplate.convertAndSend("/topic/engine/" + clientId, cancelFrame);
                         return;
                 }
 
@@ -58,7 +59,7 @@ public class EngineWebSocketController {
                                                 .bestSoFar(null)
                                                 .build();
 
-                                messagingTemplate.convertAndSendToUser(sessionId, "/queue/engine", startFrame);
+                                messagingTemplate.convertAndSend("/topic/engine/" + clientId, startFrame);
 
                                 // Perform search
                                 EngineMoveRequest moveRequest = EngineMoveRequest.builder()
@@ -81,7 +82,7 @@ public class EngineWebSocketController {
                                                 .elapsedMs(result.getElapsedMs())
                                                 .build();
 
-                                messagingTemplate.convertAndSendToUser(sessionId, "/queue/engine", doneFrame);
+                                messagingTemplate.convertAndSend("/topic/engine/" + clientId, doneFrame);
 
                                 log.info("WebSocket search complete: {} -> {}", requestId, result.getBestMove());
 
@@ -94,7 +95,7 @@ public class EngineWebSocketController {
                                                 .errorMessage(e.getMessage())
                                                 .build();
 
-                                messagingTemplate.convertAndSendToUser(sessionId, "/queue/engine", errorFrame);
+                                messagingTemplate.convertAndSend("/topic/engine/" + clientId, errorFrame);
                         }
                 });
         }
