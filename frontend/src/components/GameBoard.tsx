@@ -40,8 +40,6 @@ export function GameBoard({
     [interactive, makeMove, gameState, isPlayerTurn]
   );
 
-
-
   const sizeClass = useMemo(() => {
     switch (size) {
       case 'sm': return 'max-w-[400px]';

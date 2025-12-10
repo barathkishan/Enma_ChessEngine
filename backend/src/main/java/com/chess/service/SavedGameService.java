@@ -2,9 +2,9 @@ package com.chess.service;
 
 import com.chess.dto.GameResponse;
 import com.chess.dto.GameSaveRequest;
-import com.chess.entity.SavedGame;
+import com.chess.entity.Game;
 import com.chess.entity.User;
-import com.chess.repository.SavedGameRepository;
+import com.chess.repository.GameRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
@@ -19,11 +19,11 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class SavedGameService {
 
-    private final SavedGameRepository savedGameRepository;
+    private final GameRepository gameRepository;
 
     @Transactional
     public GameResponse saveGame(User user, GameSaveRequest request) {
-        SavedGame game = SavedGame.builder()
+        Game game = Game.builder()
                 .user(user)
                 .pgn(request.getPgn())
                 .result(request.getResult())
@@ -36,13 +36,10 @@ public class SavedGameService {
                 .timeControlMinutes(request.getTimeControlMinutes())
                 .timeControlIncrement(request.getTimeControlIncrement())
                 .playerColor(request.getPlayerColor())
-                .annotations(request.getAnnotations())
+                .history(request.getAnnotations())
                 .build();
 
-        game = savedGameRepository.save(game);
-
-        // Update user stats
-        updateUserStats(user, request.getResult(), request.getPlayerColor());
+        game = gameRepository.save(game);
 
         log.info("Saved game {} for user {}", game.getId(), user.getEmail());
 
@@ -50,44 +47,27 @@ public class SavedGameService {
     }
 
     public GameResponse getGame(Long gameId) {
-        SavedGame game = savedGameRepository.findById(gameId)
+        Game game = gameRepository.findById(gameId)
                 .orElseThrow(() -> new IllegalArgumentException("Game not found: " + gameId));
 
         return toGameResponse(game);
     }
 
     public List<GameResponse> getUserGames(User user) {
-        return savedGameRepository.findByUserOrderByPlayedAtDesc(user)
+        return gameRepository.findByUserOrderByPlayedAtDesc(user)
                 .stream()
                 .map(this::toGameResponse)
                 .collect(Collectors.toList());
     }
 
     public List<GameResponse> getRecentUserGames(User user, int limit) {
-        return savedGameRepository.findByUserOrderByPlayedAtDesc(user, PageRequest.of(0, limit))
+        return gameRepository.findByUserOrderByPlayedAtDesc(user, PageRequest.of(0, limit))
                 .stream()
                 .map(this::toGameResponse)
                 .collect(Collectors.toList());
     }
 
-    private void updateUserStats(User user, String result, String playerColor) {
-        user.setGamesPlayed(user.getGamesPlayed() + 1);
-
-        boolean playerIsWhite = "white".equalsIgnoreCase(playerColor);
-        boolean playerWon = (playerIsWhite && "white".equalsIgnoreCase(result)) ||
-                (!playerIsWhite && "black".equalsIgnoreCase(result));
-        boolean isDraw = "draw".equalsIgnoreCase(result);
-
-        if (playerWon) {
-            user.setGamesWon(user.getGamesWon() + 1);
-        } else if (isDraw) {
-            user.setGamesDraw(user.getGamesDraw() + 1);
-        } else {
-            user.setGamesLost(user.getGamesLost() + 1);
-        }
-    }
-
-    private GameResponse toGameResponse(SavedGame game) {
+    private GameResponse toGameResponse(Game game) {
         return GameResponse.builder()
                 .id(game.getId())
                 .pgn(game.getPgn())
@@ -98,7 +78,7 @@ public class SavedGameService {
                 .timeControlMinutes(game.getTimeControlMinutes())
                 .timeControlIncrement(game.getTimeControlIncrement())
                 .playerColor(game.getPlayerColor())
-                .annotations(game.getAnnotations())
+                .annotations(game.getHistory())
                 .playedAt(game.getPlayedAt())
                 .build();
     }
