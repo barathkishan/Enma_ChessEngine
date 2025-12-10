@@ -14,6 +14,7 @@ public class EngineStreamMessage {
 
     private String action; // "search", "cancel"
     private String requestId;
+    private String clientId;
     private String fen;
     private EngineConfig config;
 }

@@ -35,12 +35,9 @@ export function GameBoard({
       console.log('Player move:', sourceSquare, targetSquare, piece);
 
       const success = makeMove(sourceSquare, targetSquare, piece);
-      // if (success && onMoveComplete) {
-      //   onMoveComplete();
-      // }
       return success;
     },
-    [interactive, makeMove, gameState, isPlayerTurn, onMoveComplete]
+    [interactive, makeMove, gameState, isPlayerTurn]
   );
 
 

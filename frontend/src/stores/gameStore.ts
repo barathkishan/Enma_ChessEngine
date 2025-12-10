@@ -131,7 +131,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const { chess, timeControl, activePlayer } = get();
     try {
       // ToDo: to handle promotion logic
-      const move = chess.move({ from, to});
+      const move = chess.move({ from, to });
 
       if (move) {
         const newActivePlayer = chess.turn() === 'w' ? 'white' : 'black';
@@ -141,21 +141,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         const timeKey = activePlayer === 'white' ? 'whiteTime' : 'blackTime';
         const currentTime = get()[timeKey];
 
-        // ToDo: handle engine move
-        apiService.getEngineMove(get().chess.fen(), get().engineConfig).then((response) => {
-          
-          console.log(response);
 
-          chess.move(
-            {
-              from: response.bestMove.from, 
-              to: response.bestMove.to, 
-              promotion: response.bestMove.promotion
-            }
-          )});
-
-
-          // ToDo: handle engine move
         set((state) => ({
           fen: chess.fen(),
           history: [...state.history, move.san],

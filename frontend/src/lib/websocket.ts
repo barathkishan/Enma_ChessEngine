@@ -1,10 +1,12 @@
 import { Client } from '@stomp/stompjs';
 import { EngineConfig, EngineMoveResponse } from './api';
+import { v4 as uuidv4 } from 'uuid';
+import { Move } from 'chess.js';
 
 export interface EngineStreamFrame {
     requestId: string;
     type: 'frame' | 'done' | 'error' | 'cancelled';
-    bestMove?: string;
+    bestMove?: Move;
     pv?: string[];
     eval?: number;
     bestSoFar?: string;
@@ -17,6 +19,9 @@ class WebSocketService {
     private client: Client;
     private connected: boolean = false;
     private subscriptions: Map<string, any> = new Map();
+    private clientId: string = uuidv4();
+
+    private connectListeners: (() => void)[] = [];
 
     constructor() {
         this.client = new Client({
@@ -24,6 +29,7 @@ class WebSocketService {
             onConnect: () => {
                 this.connected = true;
                 console.log('Connected to WebSocket');
+                this.connectListeners.forEach(listener => listener());
             },
             onDisconnect: () => {
                 this.connected = false;
@@ -37,29 +43,47 @@ class WebSocketService {
     }
 
     connect() {
-        if (!this.connected) {
+        if (!this.client.active) {
             this.client.activate();
         }
     }
 
     disconnect() {
-        if (this.connected) {
+        if (this.client.active) {
             this.client.deactivate();
         }
     }
 
     subscribeToEngine(callback: (frame: EngineStreamFrame) => void) {
-        if (!this.connected) {
-            console.warn('Cannot subscribe, not connected');
-            return;
+        let subscription: any = null;
+
+        const setupSubscription = () => {
+            // Unsubscribe previous if exists (e.g. on reconnect)
+            if (subscription) {
+                try { subscription.unsubscribe(); } catch (e) { /* ignore */ }
+            }
+
+            subscription = this.client.subscribe(`/topic/engine/${this.clientId}`, (message) => {
+                console.log('WS: Received message', message.body);
+                const frame: EngineStreamFrame = JSON.parse(message.body);
+                callback(frame);
+            });
+        };
+
+        this.connectListeners.push(setupSubscription);
+
+        if (this.connected) {
+            setupSubscription();
         }
 
-        const subscription = this.client.subscribe('/user/queue/engine', (message) => {
-            const frame: EngineStreamFrame = JSON.parse(message.body);
-            callback(frame);
-        });
-
-        return subscription;
+        return {
+            unsubscribe: () => {
+                if (subscription) {
+                    try { subscription.unsubscribe(); } catch (e) { /* ignore */ }
+                }
+                this.connectListeners = this.connectListeners.filter(l => l !== setupSubscription);
+            }
+        };
     }
 
     requestEngineMove(requestId: string, fen: string, config: Partial<EngineConfig>): boolean {
@@ -73,6 +97,7 @@ class WebSocketService {
             body: JSON.stringify({
                 requestId,
                 action: 'search',
+                clientId: this.clientId,
                 fen,
                 config,
             }),

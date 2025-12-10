@@ -13,6 +13,7 @@ import { webSocketService, EngineStreamFrame } from '@/lib/websocket';
 import { RotateCcw, Flag, Handshake, ArrowLeftRight, Plus, Sparkles, TrendingUp } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { useToast } from '@/components/ui/use-toast';
+import { config } from 'process';
 
 export function LiveGame() {
   const {
@@ -22,8 +23,7 @@ export function LiveGame() {
     actualPlayerColor,
     gameState,
     result,
-    botRating,
-    botStyle,
+    engineConfig,
     updateTime,
     setResult,
     resetGame,
@@ -54,16 +54,21 @@ export function LiveGame() {
     webSocketService.connect();
 
     const subscription = webSocketService.subscribeToEngine((frame: EngineStreamFrame) => {
-      if (frame.requestId !== currentRequestId.current) return;
+      console.log('LiveGame: Frame received', frame.requestId, currentRequestId.current, frame.type);
+      if (frame.requestId !== currentRequestId.current) {
+        console.warn('LiveGame: Request ID mismatch', frame.requestId, currentRequestId.current);
+        return;
+      }
 
       if (frame.type === 'frame') {
         // Update live analysis if available
         if (frame.eval !== undefined) setEngineEval(frame.eval);
         if (frame.rootSummary) setRootSummary(frame.rootSummary);
       } else if (frame.type === 'done' && frame.bestMove) {
-        const from = frame.bestMove.substring(0, 2);
-        const to = frame.bestMove.substring(2, 4);
-        const promotion = frame.bestMove.length > 4 ? frame.bestMove.substring(4) : undefined;
+        console.log('LiveGame: Done frame', frame.bestMove);
+        const from = frame.bestMove.from;
+        const to = frame.bestMove.to;
+        const promotion = frame.bestMove.promotion;
 
         setEngineEval(frame.eval || 0);
         setRootSummary(frame.rootSummary || []);
@@ -117,67 +122,30 @@ export function LiveGame() {
         }
       }, 10000); // 10s timeout
 
-      const handleRestFallback = () => {
-        const startTime = Date.now();
-        apiService.getEngineMove(fen, {
-          style: botStyle,
-          rating: botRating,
-          simulations: 5000,
-          maxTimeMs: 3000,
-        })
-          .then((response: EngineMoveResponse) => {
-            if (currentRequestId.current !== requestId) return; // Request cancelled or superseded
 
-            if (response.bestMove) {
-              const from = response.bestMove.substring(0, 2);
-              const to = response.bestMove.substring(2, 4);
-              const promotion = response.bestMove.length > 4 ? response.bestMove.substring(4) : undefined;
-
-              setEngineEval(response.eval);
-              setRootSummary(response.rootSummary || []);
-              setLastMoveTime(Date.now() - startTime);
-
-              makeMove(from, to, promotion);
-            }
-          })
-          .catch((error) => {
-            if (currentRequestId.current !== requestId) return;
-            console.error('Engine API error:', error);
-
-            toast({
-              variant: "destructive",
-              title: "Connection Failed",
-              description: "Could not connect to the chess engine. Please ensure the backend is running.",
-            });
-          })
-          .finally(() => {
-            if (currentRequestId.current === requestId) {
-              setEngineThinking(false);
-              currentRequestId.current = null;
-              clearTimeout(timeoutId);
-            }
-          });
-      };
 
       // Try WebSocket first
-      try {
-        const sent = webSocketService.requestEngineMove(requestId, fen, {
-          style: botStyle,
-          rating: botRating,
-          simulations: 5000,
-          maxTimeMs: 3000,
-        });
+      // Trigger engine via WebSocket
+      const sent = webSocketService.requestEngineMove(requestId, fen, {
+        style: engineConfig.style,
+        rating: engineConfig.rating,
+        simulations: engineConfig.simulations,
+        maxTimeMs: engineConfig.maxTimeMs,
+      });
 
-        if (!sent) {
-          console.warn('WebSocket not connected, falling back to REST');
-          handleRestFallback();
-        }
-      } catch (e) {
-        console.warn('WebSocket exception, falling back to REST', e);
-        handleRestFallback();
+      if (!sent) {
+        console.error('WebSocket not connected');
+        setEngineThinking(false);
+        currentRequestId.current = null;
+
+        toast({
+          variant: "destructive",
+          title: "Connection Error",
+          description: "WebSocket is not connected. Cannot request engine move.",
+        });
       }
     }
-  }, [activePlayer, actualPlayerColor, gameState, fen, botStyle, botRating, chess, makeMove, engineThinking, toast]);
+  }, [activePlayer, actualPlayerColor, gameState, fen, engineConfig, chess, makeMove, engineThinking, toast]);
 
   const opponentColor = actualPlayerColor === 'white' ? 'black' : 'white';
   const playerTime = actualPlayerColor === 'white' ? whiteTime : blackTime;
@@ -206,7 +174,7 @@ export function LiveGame() {
             isActive={gameState === 'playing' && activePlayer === opponentColor}
             onTimeUpdate={(t) => updateTime(opponentColor, t)}
             onFlag={handleOpponentFlag}
-            playerName={`Enma (${botRating})`}
+            playerName={`Enma (${engineConfig.rating})`}
             isThinking={engineThinking}
           />
 
@@ -274,7 +242,7 @@ export function LiveGame() {
               <CardTitle className="text-sm flex items-center justify-between">
                 <span>Game Controls</span>
                 <span className="text-xs text-muted-foreground capitalize px-2 py-1 bg-muted rounded">
-                  {botStyle}
+                  {engineConfig.style}
                 </span>
               </CardTitle>
             </CardHeader>
