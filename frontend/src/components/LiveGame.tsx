@@ -24,6 +24,7 @@ export function LiveGame() {
     gameState,
     result,
     engineConfig,
+    startGame,
     updateTime,
     setResult,
     resetGame,
@@ -31,14 +32,21 @@ export function LiveGame() {
     makeMove,
     chess,
     fen,
+    gameId,
   } = useGameStore();
 
   const [engineThinking, setEngineThinking] = useState(false);
   const [engineEval, setEngineEval] = useState<number | null>(null);
   const [rootSummary, setRootSummary] = useState<RootMoveSummary[]>([]);
   const [lastMoveTime, setLastMoveTime] = useState<number | null>(null);
+  const [engineError, setEngineError] = useState(false);
   const currentRequestId = useRef<string | null>(null);
   const { toast } = useToast();
+
+  // Reset error when game changes
+  useEffect(() => {
+    setEngineError(false);
+  }, [gameId, gameState]);
 
   const handleFlag = useCallback((color: 'white' | 'black') => {
     setResult(color === 'white' ? 'Black wins on time' : 'White wins on time');
@@ -64,8 +72,11 @@ export function LiveGame() {
         // Update live analysis if available
         if (frame.eval !== undefined) setEngineEval(frame.eval);
         if (frame.rootSummary) setRootSummary(frame.rootSummary);
+
       } else if (frame.type === 'done' && frame.bestMove) {
+
         console.log('LiveGame: Done frame', frame.bestMove);
+        
         const from = frame.bestMove.from;
         const to = frame.bestMove.to;
         const promotion = frame.bestMove.promotion;
@@ -79,6 +90,7 @@ export function LiveGame() {
         makeMove(from, to, promotion);
       } else if (frame.type === 'error') {
         console.error('Engine error:', frame.errorMessage);
+        setEngineError(true);
         setEngineThinking(false);
         currentRequestId.current = null;
 
@@ -97,9 +109,7 @@ export function LiveGame() {
       subscription?.unsubscribe();
       webSocketService.disconnect();
     };
-  }, [makeMove]);
-
-
+  }, [makeMove, startGame]);
 
   // Engine move logic
   useEffect(() => {
@@ -108,7 +118,7 @@ export function LiveGame() {
     const isPlayerTurn = (actualPlayerColor === 'white' && activePlayer === 'white') ||
       (actualPlayerColor === 'black' && activePlayer === 'black');
 
-    if (!isPlayerTurn && !engineThinking) {
+    if (!isPlayerTurn && !engineThinking && !engineError) {
       setEngineThinking(true);
       const requestId = uuidv4();
       currentRequestId.current = requestId;
@@ -117,6 +127,7 @@ export function LiveGame() {
       const timeoutId = setTimeout(() => {
         if (currentRequestId.current === requestId) {
           console.error('Engine request timed out');
+          setEngineError(true);
           setEngineThinking(false);
           currentRequestId.current = null;
         }
@@ -135,6 +146,7 @@ export function LiveGame() {
 
       if (!sent) {
         console.error('WebSocket not connected');
+        setEngineError(true);
         setEngineThinking(false);
         currentRequestId.current = null;
 
