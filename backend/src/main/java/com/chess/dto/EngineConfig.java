@@ -20,8 +20,8 @@ public class EngineConfig {
     @Max(3000)
     private Integer rating;
 
-    @Min(100)
-    @Max(50000)
+//    @Min(100)
+//    @Max(50000)
     private Integer simulations;
 
     @DecimalMin("0.0")

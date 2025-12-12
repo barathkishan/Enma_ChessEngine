@@ -9,25 +9,24 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "saved_games")
+@Table(name = "games")
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class SavedGame {
+public class Game {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private String id;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
     private User user;
 
-    @Column(columnDefinition = "TEXT", nullable = false)
+    @Column(columnDefinition = "TEXT")
     private String pgn;
 
-    @Column(nullable = false)
     private String result; // "white", "black", "draw"
 
     private String resultReason; // "checkmate", "resignation", "timeout", "stalemate", etc.
@@ -47,9 +46,8 @@ public class SavedGame {
 
     // Metadata
     @Column(columnDefinition = "TEXT")
-    private String annotations; // JSON array of move annotations
+    private String history; // JSON array of move annotations
 
-    @Column(nullable = false)
     private LocalDateTime playedAt;
 
     @PrePersist

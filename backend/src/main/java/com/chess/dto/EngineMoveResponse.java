@@ -1,5 +1,6 @@
 package com.chess.dto;
 
+import com.chess.model.Move;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -13,7 +14,7 @@ import java.util.List;
 @AllArgsConstructor
 public class EngineMoveResponse {
 
-    private String bestMove; // e.g., "e2e4"
+    private Move bestMove; // e.g., "e2e4"
 
     private List<String> pv; // Principal variation
 

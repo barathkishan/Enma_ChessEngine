@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class GameResponse {
 
-    private Long id;
+    private String id;
     private String pgn;
     private String result;
     private String resultReason;

@@ -1,3 +1,5 @@
+import { BotStyle, PlayerColor } from "@/stores/gameStore";
+
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 
 export interface EngineConfig {
@@ -18,7 +20,7 @@ export interface RootMoveSummary {
 }
 
 export interface EngineMoveResponse {
-    bestMove: string;
+    bestMove: Move;
     pv: string[];
     eval: number;
     rootSummary: RootMoveSummary[];
@@ -26,15 +28,23 @@ export interface EngineMoveResponse {
     treeId?: string;
 }
 
+export interface Move {
+    from: string;
+    to: string;
+    promotion: string;
+    capture: boolean;
+    capturedPiece: string;
+}
+
 export interface AnnotatedMove {
     moveNumber: number;
-    move: string;
+    move: Move;
     fen: string;
     eval: number;
     evalChange: number;
     classification: string;
-    bestMove: string;
-    variations?: string[];
+    bestMove: Move;
+    variations?: Move[];
     comment: string;
     tags: string[];
 }
@@ -69,7 +79,7 @@ export interface UserStats {
 }
 
 export interface SavedGame {
-    id: number;
+    id: string;
     pgn: string;
     result: string;
     resultReason: string;
@@ -77,7 +87,7 @@ export interface SavedGame {
     engineRating: number;
     timeControlMinutes: number;
     timeControlIncrement: number;
-    playerColor: string;
+    playerColor: "white" | "black" | "random";
     annotations: string;
     playedAt: string;
 }
@@ -121,26 +131,18 @@ class ApiService {
     }
 
     // Engine endpoints
-    async getEngineMove(fen: string, config: Partial<EngineConfig> = {}): Promise<EngineMoveResponse> {
-        const defaultConfig: EngineConfig = {
-            style: 'solid',
-            rating: 1500,
-            simulations: 5000,
-            randomness: 0.1,
-            explorationConstant: 1.414,
-            maxTimeMs: 2000,
-        };
+    async getEngineMove(fen: string, config: EngineConfig): Promise<EngineMoveResponse> {
 
         return this.fetchWithAuth('/api/engine/move', {
             method: 'POST',
             body: JSON.stringify({
-                fen,
-                config: { ...defaultConfig, ...config },
+                fen: fen,
+                config: config,
             }),
         });
     }
 
-    async analyzeGame(pgn: string, config: Partial<EngineConfig> = {}): Promise<EngineAnalyzeResponse> {
+    async analyzeGame(pgn: string, config: EngineConfig): Promise<EngineAnalyzeResponse> {
         return this.fetchWithAuth('/api/engine/analyze', {
             method: 'POST',
             body: JSON.stringify({
@@ -152,6 +154,19 @@ class ApiService {
     }
 
     // Game endpoints
+
+    async createNewGame(gameData: {
+        engineConfig: Partial<EngineConfig>;
+        playerColor: PlayerColor;
+        timeControlMinutes: number;
+        timeControlIncrement: number;
+    }): Promise<SavedGame> {
+        return this.fetchWithAuth('/api/game/new', {
+            method: 'POST',
+            body: JSON.stringify(gameData),
+        });
+    }
+
     async saveGame(gameData: {
         pgn: string;
         result: string;

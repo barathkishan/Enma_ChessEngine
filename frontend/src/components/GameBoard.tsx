@@ -28,17 +28,16 @@ export function GameBoard({
   const isPlayerTurn = actualPlayerColor === activePlayer;
 
   const onPieceDrop = useCallback(
-    (sourceSquare: string, targetSquare: string) => {
+    (sourceSquare: string, targetSquare: string, piece: string) => {
       if (!interactive || gameState !== 'playing') return false;
       if (!isPlayerTurn) return false;
 
-      const success = makeMove(sourceSquare, targetSquare);
-      if (success && onMoveComplete) {
-        onMoveComplete();
-      }
+      console.log('Player move:', sourceSquare, targetSquare, piece);
+
+      const success = makeMove(sourceSquare, targetSquare, piece);
       return success;
     },
-    [interactive, makeMove, gameState, isPlayerTurn, onMoveComplete]
+    [interactive, makeMove, gameState, isPlayerTurn]
   );
 
   const sizeClass = useMemo(() => {
