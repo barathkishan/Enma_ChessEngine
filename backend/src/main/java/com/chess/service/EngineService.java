@@ -73,6 +73,7 @@ public class EngineService {
             // Parse PGN and analyze each position
             List<EngineAnalyzeResponse.AnnotatedMove> annotatedMoves = new ArrayList<>();
 
+            // ToDo: Implement PGN parsing
             // For now, return a placeholder response
             // Full PGN parsing would require a proper PGN parser
             String[] moves = parsePgnMoves(request.getPgn());
